@@ -7,7 +7,7 @@ import {
     IContextualMenuProps,
     PanelType,
     SearchBox,
-} from 'office-ui-fabric-react';
+} from '@fluentui/react';
 import * as React from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -56,18 +56,17 @@ export const CommandBar: React.FC<ICommandBarProps> = (props) => {
     const handleFlowSelected = React.useCallback(
         (flow: ICustomerFlow) => {
             props.onFlowSelected(flow);
-            navigate(`/team/${selectedTeam}/flow/${flow.Id}?${searchParams.toString()}`);
+            navigate(
+                `/team/${encodeURIComponent(selectedTeam)}/flow/${flow.Id}?${searchParams.toString()}`
+            );
         },
         [selectedTeam, searchParams]
     );
 
-    const handleTeamSelected = React.useCallback(
-        (team: string) => {
-            props.onTeamSelected(team);
-            navigate(`/team/${team}`);
-        },
-        []
-    );
+    const handleTeamSelected = React.useCallback((team: string) => {
+        props.onTeamSelected(team);
+        navigate(`/team/${encodeURIComponent(team)}`);
+    }, []);
 
     React.useEffect(() => {
         async function run(): Promise<void> {
@@ -79,10 +78,17 @@ export const CommandBar: React.FC<ICommandBarProps> = (props) => {
                     if (flowId && Number.isInteger(+flowId)) {
                         const foundFlow = result.find((f) => f.Id === +flowId);
                         const selectedFlow = foundFlow || result[0];
-                        props.onFlowSelected(selectedFlow)
-                    } else if (result[0].Id) {
-                        navigate(`/team/${selectedTeam}/flow/${result[0].Id}?${searchParams.toString()}`);
-                    }
+                        props.onFlowSelected(selectedFlow);
+                    } else if (result[0]?.Id) {
+                        navigate(
+                            `/team/${encodeURIComponent(selectedTeam)}/flow/${result[0].Id}?${searchParams.toString()}`
+                        );
+						props.onFlowSelected(result[0])
+                    } else {
+                        navigate(
+                            `/team/${encodeURIComponent(selectedTeam)}`
+                        );
+					}
                 }
             } else {
                 const { team } = params;
@@ -92,14 +98,16 @@ export const CommandBar: React.FC<ICommandBarProps> = (props) => {
             }
         }
         run().catch((err) => console.error(err));
-    }, [selectedTeam, searchParams, params.flowId]);
+    }, [selectedTeam, searchParams]);
 
     const teamOptions: IComboBoxOption[] = React.useMemo(
         () =>
-            teams.filter((t) => t !== 'NA').map((team) => ({
-                key: team,
-                text: team,
-            })),
+            teams
+                .filter((t) => t !== 'NA')
+                .map((team) => ({
+                    key: team,
+                    text: team,
+                })),
         [teams]
     );
 
@@ -167,7 +175,9 @@ export const CommandBar: React.FC<ICommandBarProps> = (props) => {
     }, [selectedFlow]);
 
     const handleGoToOverview = React.useCallback(() => {
-        navigate(`/team/${selectedTeam}/flow/${selectedFlow.Id}/overview`);
+        navigate(
+            `/team/${encodeURIComponent(selectedTeam)}/flow/${selectedFlow.Id}/overview`
+        );
     }, [selectedTeam, selectedFlow]);
 
     const menuProps: IContextualMenuProps = React.useMemo(
@@ -251,7 +261,6 @@ export const CommandBar: React.FC<ICommandBarProps> = (props) => {
                 </ActionButton>
                 <SearchBox
                     placeholder="Search..."
-                    value={searchParams.get('search') || ''}
                     onChange={debounce((_ev, newValue) => {
                         setSearchParams((prev) => {
                             prev.set('search', newValue);

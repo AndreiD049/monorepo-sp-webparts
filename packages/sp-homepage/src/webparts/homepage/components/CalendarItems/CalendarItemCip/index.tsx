@@ -5,7 +5,7 @@ import {
 } from '../../../sections/CalendarSection/ICalendarItem';
 import { textColor } from 'colored-text';
 import { Pill } from 'sp-components';
-import { IconButton, Persona, PersonaSize, Text } from 'office-ui-fabric-react';
+import { IconButton, Persona, PersonaSize, Text } from '@fluentui/react';
 import tableStyles from '../CalendarItems.module.scss';
 import { getStatusStyles } from '../statusStyles';
 import { CalendarContext } from '../../../context/CalendarContext/CalendarContext';
@@ -80,7 +80,7 @@ export const CalendarItemCip: React.FC<ICalendarItemCipProps> = (props) => {
                 />
             </td>
             {statusCell}
-            <td className={`${tableStyles.paddedl5} ${tableStyles.cellMin100}`}>
+            <td title={item.Title} className={`${tableStyles.paddedl5} ${tableStyles.cellMin200}`}>
                 <Text variant="medium">{item.Title}</Text>
             </td>
             <td className={tableStyles.cell5}>

@@ -11,7 +11,7 @@ import Header from './Header';
 import styles from './Tasks.module.scss';
 import UserColumn from './UserColumn';
 import { SPnotify } from 'sp-react-notifications';
-import { MessageBarType, Spinner, SpinnerSize } from 'office-ui-fabric-react';
+import { MessageBarType, Spinner, SpinnerSize } from '@fluentui/react';
 import useWebStorage from 'use-web-storage-api';
 import { HOUR, MAIN_CALLOUT } from '../utils/constants';
 import { usePanel } from '../hooks/usePanel';
@@ -23,14 +23,14 @@ const Tasks: React.FC = () => {
     const [search, setSearch] = React.useState<string>('');
 
     const [date, setDate] = useWebStorage<Date>(new Date(), {
-        key: 'selectedDate',
+        key: 'selectedDate-' + location.pathname,
         serialize: (val) => val.toISOString(),
         deserialize: (val) => new Date(val),
         expiresIn: HOUR * 8,
     });
 
     const [selectedUsers, setSelectedUsers] = useWebStorage<IUser[]>([], {
-        key: 'selectedUsers',
+        key: 'selectedUsers' + location.pathname,
     });
 
     const userIds = React.useMemo(
@@ -84,6 +84,7 @@ const Tasks: React.FC = () => {
      */
     const handleTaskDropped = async ({ destination, source, draggableId }: DropResult) => {
         if (!source || !destination) return;
+        if (destination.droppableId === source.droppableId && destination.index === source.index) return;
         /**
          * Reassign to another user.
          * When reassigning to another user, the field user is updated

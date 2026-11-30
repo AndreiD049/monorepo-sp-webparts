@@ -14,7 +14,7 @@ import {
     IGroup,
     IStyleFunctionOrObject,
     SelectionMode,
-} from 'office-ui-fabric-react';
+} from '@fluentui/react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import * as React from 'react';
 import useWebStorage from 'use-web-storage-api';
@@ -40,6 +40,7 @@ import { useColumns } from './useColumns';
 import { useGroups } from './useGroups';
 import { useCopyPaste } from './useCopyPaste';
 import { hideSpinner, showSpinner } from 'sp-components';
+import { sortUsers } from '../../utils/varia';
 
 export interface IProcessFlowTableProps {
     flow?: ICustomerFlow;
@@ -65,9 +66,12 @@ const listStyles: (
             left: 0,
             zIndex: 100,
         },
-        "& [role=row]:hover [role=gridcell][aria-colindex='3'], & [role=columnheader][aria-colindex='2']:hover":
+        "& [role=rowgroup] [role=gridcell]": {
+            backgroundColor: currentTheme.palette.white,
+        },
+        "& [role=row]:not(.ms-GroupHeader):hover [role=gridcell], & [role=columnheader][aria-colindex='2']:hover":
             {
-                backgroundColor: currentTheme.palette.neutralLighter,
+                backgroundColor: currentTheme.palette.neutralLighter + " !important",
             },
         overflow: 'visible',
     },
@@ -118,7 +122,8 @@ export const ProcessFlowTable: React.FC<IProcessFlowTableProps> = (props) => {
     }, [searchParams, search]);
 
     const columnUsers = React.useMemo(() => {
-        let result = teamUsers.map((u) => u.User);
+		const sortedTeamUsers = sortUsers(teamUsers);
+        let result = sortedTeamUsers.map((u) => u.User);
         const usersParam = searchParams.get('users');
         const selectedUserIds = usersParam
             ? searchParams
@@ -134,14 +139,13 @@ export const ProcessFlowTable: React.FC<IProcessFlowTableProps> = (props) => {
         return result;
     }, [teamUsers, searchParams]);
 
-	const responsibles = React.useMemo(() => {
-		const responsibleParam = searchParams.get('responsible');
-		debugger;
-		if (!responsibleParam) {
-			return [];
-		}
-		return responsibleParam.split(',').map((r) => parseInt(r));
-	}, [searchParams]);
+    const responsibles = React.useMemo(() => {
+        const responsibleParam = searchParams.get('responsible');
+        if (!responsibleParam) {
+            return [];
+        }
+        return responsibleParam.split(',').map((r) => parseInt(r));
+    }, [searchParams]);
 
     const locations = React.useMemo(
         () => uniq(flowLocations.map((l) => l.Title)),
@@ -182,15 +186,19 @@ export const ProcessFlowTable: React.FC<IProcessFlowTableProps> = (props) => {
                 : processes.filter((p) =>
                       p.Title.toLowerCase().includes(searchVal)
                   );
-		// Show only processes that have responsibles
-		if (responsibles.length > 0) {
-			const noone = responsibles.indexOf(-1) > -1;
-			if (noone) {
-				filteredProcesses = filteredProcesses.filter((p) => !p.ResponsibleId);
-			} else {
-				filteredProcesses = filteredProcesses.filter((p) => responsibles.indexOf(p.ResponsibleId) > -1);
-			}
-		}
+        // Show only processes that have responsibles
+        if (responsibles.length > 0) {
+            const noone = responsibles.indexOf(-1) > -1;
+            if (noone) {
+                filteredProcesses = filteredProcesses.filter(
+                    (p) => !p.ResponsibleId
+                );
+            } else {
+                filteredProcesses = filteredProcesses.filter(
+                    (p) => responsibles.indexOf(p.ResponsibleId) > -1
+                );
+            }
+        }
         return filteredProcesses.map((p) => {
             let locations: IProcessFlowRow['locations'] = {};
             if (locationsByProcess[p.Id]) {
@@ -410,7 +418,8 @@ export const ProcessFlowTable: React.FC<IProcessFlowTableProps> = (props) => {
                                 i.process.Category ===
                                 draggedItem.process.Category
                         );
-                        const draggedIndex = sortedInCategory.indexOf(draggedItem);
+                        const draggedIndex =
+                            sortedInCategory.indexOf(draggedItem);
                         const targetIndex = sortedInCategory.indexOf(item);
 
                         if (draggedIndex === -1 || targetIndex === -1) {
@@ -440,9 +449,14 @@ export const ProcessFlowTable: React.FC<IProcessFlowTableProps> = (props) => {
                     },
                 }}
                 styles={listStyles(ProcessFlowWebPart.currentTheme)}
-                onItemInvoked={(item) => {
+                onItemInvoked={(item, _, ev) => {
+                    const target = ev.target as HTMLElement
+                    if (target && target.closest("div.ms-GroupHeader") !== null) {
+                        // Double click on a group header
+                        return
+                    }
                     navigate(
-                        `/team/${selectedTeam}/flow/${
+                        `/team/${encodeURIComponent(selectedTeam)}/flow/${
                             selectedFlow.Id
                         }/process/${item.process.Id}?${searchParams.toString()}`
                     );

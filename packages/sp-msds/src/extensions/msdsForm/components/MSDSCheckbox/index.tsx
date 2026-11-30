@@ -1,4 +1,4 @@
-import { Checkbox, Icon, Label, Text } from 'office-ui-fabric-react';
+import { Checkbox, Icon, Label, Text } from '@fluentui/react';
 import * as React from 'react';
 import { Controller } from 'react-hook-form';
 import { IMSDSRequest } from '../../services/IMSDSRequest';
@@ -44,7 +44,7 @@ export const MSDSCheckbox: React.FC<IMSDSCheckboxProps> = (props) => {
                             <Checkbox
                                 id={props.id}
                                 {...field}
-                                checked={field.value}
+                                checked={Boolean(field.value)}
                                 disabled={props.rules?.disabled}
                                 className={field.value ? styles.checkboxChecked : styles.checkboxUnhecked}
                             />

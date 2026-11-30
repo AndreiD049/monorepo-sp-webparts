@@ -12,10 +12,10 @@
     }
   },
   "externals": {
-    "sp-preset": {
-      "path": "https://cdn.jsdelivr.net/npm/sp-preset@2.0.21/dist/index.amd.js",
-      "globalName": "spPreset"
-    }
+	"dompurify": {
+		"path": "https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.8/purify.min.js",
+		"globalName": "DOMPurify"
+	}
   },
   "localizedResources": {
     "MsdsFormFormCustomizerStrings": "lib/extensions/msdsForm/loc/{locale}.js"

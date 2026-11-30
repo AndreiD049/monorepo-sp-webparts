@@ -11,7 +11,7 @@ import { useCustomers } from '../hooks/useCustomers';
 import { useDatabases } from '../hooks/useDatabases';
 import { useSites } from '../hooks/useSites';
 import { IMSDSRequest } from '../services/IMSDSRequest';
-import { ITag, Text } from 'office-ui-fabric-react';
+import { ITag, Text } from '@fluentui/react';
 import { useMaterialTypes } from '../hooks/useMaterialTypes';
 import { useFormShape } from '../hooks/useFormShape';
 import { useColors } from '../hooks/useColor';
@@ -41,7 +41,8 @@ import { Logo } from './Logo';
 import KTNLogo from './KTNLogo';
 import { ICommentSectionProps } from './CommentSection';
 import styles from './MsdsForm.module.scss';
-import { decodeXML, encodeXML } from '../utils';
+import { decodeXML, encodeXML, getPermittedYearsPerSite } from '../utils';
+import { MsdsCommandBar } from './MsdsCommandBar';
 
 export interface IMsdsFormProps {
     context: FormCustomizerContext;
@@ -136,8 +137,8 @@ export const MsdsForm: React.FC<IMsdsFormProps> = ({
     });
 
     const site = watch('Site');
+    const msdsPermittedYears = getPermittedYearsPerSite(site);
     const database = watch('Database');
-    console.log(database);
     const materialType = watch('MaterialType');
     const hasSDS = watch('HasMsds');
     const field = useFields(site);
@@ -145,10 +146,24 @@ export const MsdsForm: React.FC<IMsdsFormProps> = ({
     const databases = useDatabases(site);
     const approvers = useApprovers(site);
     const currentUser = useCurrentUser();
+
+    // WARNING: whether current user is an approver will be decided based
+    // on the first approver in the list.
+    // It is possible that there are multiple lines for a single site,
+    // so that user will not be considered and approver.
+    // TODO: check possibility to also take Database into consideration
     const isCurrentUserApprover = React.useMemo(() => {
         if (currentUser && approvers.options.length > 0) {
+            const nonEmptyApprovers = approvers.options.filter(
+                (a) =>
+                    a.HSEQresponsable !== undefined &&
+                    a.HSEQresponsable.length > 0
+            );
+            if (nonEmptyApprovers.length === 0) {
+                return false;
+            }
             return (
-                approvers.options[0].HSEQresponsable.find(
+                nonEmptyApprovers[0].HSEQresponsable.find(
                     (a) => a.Id === currentUser.Id
                 ) !== undefined
             );
@@ -186,10 +201,12 @@ export const MsdsForm: React.FC<IMsdsFormProps> = ({
                     const payload = encodeItem(data);
                     payload.IsApprovalNeeded = true;
                     const addedItem = await ItemService.createItem(payload);
-                    await ItemService.addAttachments(
-                        addedItem.data.Id,
-                        data.Attachments
-                    );
+                    if (data.Attachments && data.Attachments.length > 0) {
+                        await ItemService.addAttachments(
+                            addedItem.data.Id,
+                            data.Attachments
+                        );
+                    }
                     props.onSave();
                 } else {
                     let payload: Partial<IMSDSRequest> = {};
@@ -232,21 +249,29 @@ export const MsdsForm: React.FC<IMsdsFormProps> = ({
 
     return (
         <div className={styles.formContainer}>
-            <div
-                className="backgroundPrimaryColor"
-                style={{
-                    height: '120px',
-                    display: 'flex',
-                    flexFlow: 'row nowrap',
-                    alignItems: 'center',
-                    gap: '1em',
-                }}
-            >
-                <KTNLogo style={{ height: '100px', marginLeft: '1em' }} />
-                <Text variant="xxLargePlus" className={styles.headerText}>
-                    Web application form
-                </Text>
+            <div>
+                <div
+                    className="backgroundPrimaryColor"
+                    style={{
+                        height: '120px',
+                        display: 'flex',
+                        flexFlow: 'row nowrap',
+                        alignItems: 'center',
+                        gap: '1em',
+                    }}
+                >
+                    <KTNLogo style={{ height: '100px', marginLeft: '1em' }} />
+                    <Text variant="xxLargePlus" className={styles.headerText}>
+                        Web application form
+                    </Text>
+                </div>
+                <MsdsCommandBar
+                    item={props.item}
+                    onClose={props.onClose}
+                    displayMode={props.displayMode}
+                />
             </div>
+
             <form
                 className={styles.msdsForm}
                 onSubmit={handleSubmit(CreateOrSave)}
@@ -358,8 +383,8 @@ export const MsdsForm: React.FC<IMsdsFormProps> = ({
                                 <div className="width-25p">
                                     <MSDSCheckbox
                                         id="HasMsds"
-                                        label="4.Do you have an SDS? / Not older than 3 years"
-                                        title="16 sections / guidelines / Max 3 years old"
+                                        label={`4.Do you have an SDS? / Not older than ${msdsPermittedYears} years`}
+                                        title={`16 sections / guidelines / Max ${msdsPermittedYears} years old`}
                                         control={control}
                                         rules={{
                                             disabled:
@@ -391,19 +416,28 @@ export const MsdsForm: React.FC<IMsdsFormProps> = ({
                                             disabled:
                                                 field.MSDSDate === 'Disabled',
                                             validate: (value) => {
-                                                const todayMinusThreeYears =
+                                                const todayMinusYears =
                                                     new Date(
                                                         new Date().setFullYear(
                                                             new Date().getFullYear() -
-                                                                3
+                                                                msdsPermittedYears
                                                         )
                                                     );
                                                 const date = new Date(value);
                                                 if (
                                                     hasSDS &&
-                                                    date < todayMinusThreeYears
+                                                    date < todayMinusYears
                                                 ) {
-                                                    return 'SDS Date must be within the last 3 years';
+                                                    document
+                                                        .getElementById(
+                                                            'MSDSDate'
+                                                        )
+                                                        ?.scrollIntoView({
+                                                            behavior: 'smooth',
+                                                            block: 'center',
+                                                            inline: 'center',
+                                                        });
+                                                    return `SDS Date must be within the last ${msdsPermittedYears} years`;
                                                 }
                                                 return true;
                                             },
@@ -519,7 +553,7 @@ export const MsdsForm: React.FC<IMsdsFormProps> = ({
                                                 field.ProductName ===
                                                 'Disabled',
                                             pattern: {
-                                                value: /^[a-zA-Z0-9\s_.-]+$/,
+                                                value: /^[a-zA-Z0-9\s.-]+$/,
                                                 message:
                                                     "PLATO doesn't allow special characters in product names. Please adjust the product name accordingly.",
                                             },
@@ -894,11 +928,12 @@ export const MsdsForm: React.FC<IMsdsFormProps> = ({
                                                 );
                                             return customerItems.map((c) => ({
                                                 name: c.Title,
-                                                key: c.Title,
+                                                key: c.Id,
                                             }));
                                         }}
                                         handleSelect={async (tag) => {
                                             if (tag) {
+                                                console.log(tag)
                                                 const customer =
                                                     await LookupServiceCached.getCustomer(
                                                         +tag.key
@@ -920,12 +955,15 @@ export const MsdsForm: React.FC<IMsdsFormProps> = ({
                                                 });
                                             }
                                         }}
-										getValue={(option) => option.name}
+                                        getValue={(option) => option.name}
                                         control={control}
                                         rules={{
-                                            required: 'SDS Publisher is required',
+                                            required:
+                                                'SDS Publisher is required',
                                             disabled:
-                                                field.SDSPublisher === 'Disabled' || Boolean(database) === false,
+                                                field.SDSPublisher ===
+                                                    'Disabled' ||
+                                                Boolean(database) === false,
                                         }}
                                         icon={
                                             <Logo
@@ -957,7 +995,8 @@ export const MsdsForm: React.FC<IMsdsFormProps> = ({
                                                 message:
                                                     'Special characters are not allowed',
                                             },
-											required: 'Product name on SDS is required',
+                                            required:
+                                                'Product name on SDS is required',
                                         }}
                                         icon={
                                             <Logo
@@ -988,7 +1027,7 @@ export const MsdsForm: React.FC<IMsdsFormProps> = ({
                                                 message:
                                                     'Special characters are not allowed',
                                             },
-											required: 'SDS Version is required'
+                                            required: 'SDS Version is required',
                                         }}
                                         icon={
                                             <Logo
@@ -1067,7 +1106,10 @@ export const MsdsForm: React.FC<IMsdsFormProps> = ({
                                             title="Add SDS PDF and customer confirmation mail. "
                                             rules={{
                                                 required:
-                                                    'Attachments are required',
+                                                    materialType !==
+                                                    'Packaging material'
+                                                        ? 'Attachments are required'
+                                                        : false,
                                             }}
                                         />
                                     ) : (

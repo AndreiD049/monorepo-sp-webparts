@@ -1,6 +1,6 @@
 import { groupBy } from '@microsoft/sp-lodash-subset';
 import { IUserProcessDetailed } from '@service/process-flow';
-import { DetailsList, DetailsListLayoutMode, IColumn, IGroup, Panel, PanelType, SelectionMode } from 'office-ui-fabric-react';
+import { DetailsList, DetailsListLayoutMode, IColumn, IGroup, Panel, PanelType, SelectionMode } from '@fluentui/react';
 import * as React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { MainService } from '../../services/main-service';
@@ -9,7 +9,7 @@ import styles from './TeamPlannedOverview.module.scss';
 
 export const TeamPlannedOverview: React.FC = () => {
     const { UserProcessService } = MainService;
-    const { selectedTeam, selectedFlow } = React.useContext(GlobalContext);
+    const { selectedTeam, selectedFlow, teamUsers } = React.useContext(GlobalContext);
     const [userProcesses, setUserProcesses] = React.useState<
         IUserProcessDetailed[]
     >([]);
@@ -18,11 +18,14 @@ export const TeamPlannedOverview: React.FC = () => {
     React.useEffect(() => {
         async function run(): Promise<void> {
             if (!selectedTeam) return;
-            const result = await UserProcessService.getByTeamAndStatus(
+            let result = await UserProcessService.getByTeamAndStatus(
                 selectedTeam,
                 'Planned'
             );
-            setUserProcesses(result.filter((i) => i.Date !== null));
+			const teamUserIds = teamUsers.map((u) => u.User.Id)
+			result = result.filter((i) => i.Date !== null)
+			result = result.filter((i) => teamUserIds.indexOf(i.User.Id) > -1)
+            setUserProcesses(result);
         }
         run().catch((err) => console.error(err));
     }, [selectedTeam]);
@@ -50,7 +53,7 @@ export const TeamPlannedOverview: React.FC = () => {
                 key: 'Flow',
                 name: 'Flow',
                 minWidth: 150,
-                onRender: (item) => (<Link to={`/team/${selectedTeam}/flow/${item.FlowId}/process/${item.ProcessId}`}>{item.Flow.Title}</Link>),
+                onRender: (item) => (<Link to={`/team/${encodeURIComponent(selectedTeam)}/flow/${item.FlowId}/process/${item.ProcessId}`}>{item.Flow.Title}</Link>),
                 isResizable: true,
             },
         ]

@@ -7,6 +7,7 @@ const path = require('path');
 
 build.addSuppression(`Warning - [sass] The local CSS class 'ms-Grid' is not camelCase and will not be type-safe.`);
 build.addSuppression(/Warning - \[sass\].*filename should end with/);
+build.addSuppression(/Warning - lint/);
 
 build.configureWebpack.mergeConfig({
     additionalConfiguration: (generatedConfiguration) => {
@@ -35,22 +36,13 @@ build.configureWebpack.mergeConfig({
                 },
             })
         );
+
+        /** Do not bundle fluent-ui twice */
         generatedConfiguration.resolve.alias = {
             ...generatedConfiguration.resolve.alias,
-            'office-ui-fabric-react': path.resolve(
-                // eslint-disable-next-line no-undef
+            '@fluentui/react': path.resolve(
                 __dirname,
-                'node_modules/office-ui-fabric-react/'
-            ),
-            '@microsoft/load-themed-styles': path.resolve(
-                // eslint-disable-next-line no-undef
-                __dirname,
-                'node_modules/@microsoft/load-themed-styles/'
-            ),
-            'tslib': path.resolve(
-                // eslint-disable-next-line no-undef
-                __dirname,
-                'node_modules/tslib/'
+                'node_modules/@fluentui/react/'
             ),
         };
         return generatedConfiguration;

@@ -1,6 +1,6 @@
 import { IProcess, readManualJson } from '@service/process-flow';
 import { IManualJson } from '@service/process-flow/dist/models';
-import { ActionButton, IconButton } from 'office-ui-fabric-react';
+import { ActionButton, IconButton } from '@fluentui/react';
 import * as React from 'react';
 import { hideCallout, showCallout, showPanel } from 'sp-components';
 import { MAIN_CALLOUT, PANEL_MANUALS } from '../../../utils/constants';
@@ -62,8 +62,15 @@ export const ProcessCell: React.FC<IProcessCellProps> = (props) => {
 		}
     }, [props.process, buttonRef]);
 
+    React.useEffect(() => {
+        if (containerRef.current) {
+            const parent = containerRef.current.parentElement;
+            parent.classList.add(styles.stickyCol);
+        }
+    }, [containerRef])
+
     return (
-        <div ref={containerRef} className={styles.container}>
+        <div ref={containerRef} className={styles.container} title={props.process.Title}>
             <span>{props.process.Title}</span>
             {props.process.Manual && props.process.Manual !== '[]' && (
                 <IconButton
