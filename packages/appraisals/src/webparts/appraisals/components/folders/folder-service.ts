@@ -27,7 +27,9 @@ export default class ManageFolderService {
     private listTitle: string;
 
     constructor(private defaultRole?: string) {
-        this.cachedSP = AppraisalsWebPart.SPBuilder.getSP(AppraisalsWebPart.RootUrl).using(
+        this.cachedSP = AppraisalsWebPart.SPBuilder.getSP(
+            AppraisalsWebPart.RootUrl
+        ).using(
             Caching({
                 keyFactory: (url) => url,
                 expireFunc: () => new Date(Date.now() + MINUTE * 5),
@@ -57,16 +59,77 @@ export default class ManageFolderService {
 
     async createUserFolder(name: string) {
         await this.ensureUserAndRoleDefinitionInfo();
-        await this.sp.web.getFolderByServerRelativePath(`${this.parentWebUrl}/Lists/${this.listTitle}`).addSubFolderUsingPath(name);
-        const folder = (await this.list.items.filter(`ContentType eq 'Folder' and Title eq '${name}'`)())[0];
+        await this.sp.web
+            .getFolderByServerRelativePath(
+                `${this.parentWebUrl}/Lists/${this.listTitle}`
+            )
+            .addSubFolderUsingPath(name);
+        const escapedName = name.replace(/'/g, "''");
+        const folder = (
+            await this.list.items.filter(
+                `ContentType eq 'Folder' and Title eq '${escapedName}'`
+            )()
+        )[0];
         const added = this.list.items.getById(folder.Id);
         // Break inheritance
         await added.breakRoleInheritance();
         const user = this.userList.find((u) => u.Title === name);
-        const item: {Id: number} = await added();
+        const item: { Id: number } = await added();
         // Add access to the user himself
         await this.assignUserToFolder(user.Id, item.Id, this.defaultRole);
         return item.Id;
+    }
+
+    async ensureAndCreateUserFolder(
+        name: string,
+        loginName: string,
+        folderAccessLoginNames: string[] = []
+    ) {
+        await this.ensureUserAndRoleDefinitionInfo();
+        await this.sp.web.ensureUser(loginName);
+        const uniqueAccessLoginNames = Array.from(
+            new Set(
+                folderAccessLoginNames.filter(
+                    (accessLoginName) =>
+                        accessLoginName &&
+                        accessLoginName.toLowerCase() !==
+                            loginName.toLowerCase()
+                )
+            )
+        );
+        const ensuredAccessUsers = await Promise.all(
+            uniqueAccessLoginNames.map((accessLoginName) =>
+                this.sp.web.ensureUser(accessLoginName)
+            )
+        );
+        await this.refreshUserInfo();
+
+        const itemId = await this.createUserFolder(name);
+        for (const ensuredAccessUser of ensuredAccessUsers) {
+            await this.assignUserToFolder(
+                ensuredAccessUser.data.Id,
+                itemId,
+                this.defaultRole
+            );
+        }
+        return itemId;
+    }
+
+    async folderExists(name: string): Promise<boolean> {
+        await this.ensureUserAndRoleDefinitionInfo();
+        const escapedName = name.replace(/'/g, "''");
+        const query = `ContentType eq 'Folder' and Title eq '${escapedName}'`;
+        const folders = await this.list.items
+            .filter(query)
+            .select('Id')
+            .top(1)();
+        return folders.length > 0;
+    }
+
+    async refreshUserInfo() {
+        this.userList = await this.userService.getSiteUsers();
+        this.userSet = new Set(this.userList.map((user) => user.Title));
+        this.userMap = new Map(this.userList.map((user) => [user.Id, user]));
     }
 
     async getFolder(folderId: number): Promise<IUserFolder> {
@@ -81,7 +144,9 @@ export default class ManageFolderService {
     async getCurrentUserFolder(): Promise<IUserFolder> {
         const currentUser = await this.userService.getCurrentUser();
         const query = `ContentType eq 'Folder' and Title eq '${currentUser.Title}'`;
-        const folders = await this.list.items.filter(query).select(...LIST_SELECT)();
+        const folders = await this.list.items
+            .filter(query)
+            .select(...LIST_SELECT)();
         return folders[0];
     }
 
@@ -93,7 +158,10 @@ export default class ManageFolderService {
         await this.ensureUserAndRoleDefinitionInfo();
         const query = `ContentType eq 'Folder'`;
         const folders: IUserFolder[] = (
-            await this.list.items.filter(query).select(...LIST_SELECT).top(300)()
+            await this.list.items
+                .filter(query)
+                .select(...LIST_SELECT)
+                .top(300)()
         ).map((folder: IUserFolder) => {
             folder.folderUser = this.userList.find(
                 (u) => u.Title === folder.Title
@@ -164,6 +232,20 @@ export default class ManageFolderService {
         await folder.roleAssignments.add(userId, foundRole.Id);
     }
 
+    async ensureAndAssignUserToFolder(
+        loginName: string,
+        folderId: number,
+        roleDefinition: string
+    ) {
+        const ensuredUser = await this.sp.web.ensureUser(loginName);
+        await this.refreshUserInfo();
+        await this.assignUserToFolder(
+            ensuredUser.data.Id,
+            folderId,
+            roleDefinition
+        );
+    }
+
     /**
      * Removes user access from folder
      * @param userId
@@ -178,7 +260,7 @@ export default class ManageFolderService {
         const foundRole = await folder.roleAssignments
             .getById(userId)
             .bindings();
-        folder.roleAssignments.remove(userId, foundRole[0].Id);
+        await folder.roleAssignments.remove(userId, foundRole[0].Id);
     }
 
     private async assertUserId(userId: number) {

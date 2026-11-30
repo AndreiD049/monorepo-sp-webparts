@@ -3,7 +3,7 @@
   "solution": {
     "name": "appraisals-client-side-solution",
     "id": "50fd184d-3a90-4f1c-b09a-d776e20bb3db",
-    "version": "1.0.1.1",
+    "version": "1.0.1.3",
     "includeClientSideAssets": true,
     "isDomainIsolated": false,
     "developer": {
@@ -29,7 +29,7 @@
         "title": "appraisals Feature",
         "description": "The feature that activates elements of the appraisals solution.",
         "id": "74178273-f3ef-4c89-9b6d-e93ab43dca92",
-        "version": "1.0.0.6"
+        "version": "1.0.0.8"
       }
     ]
   },

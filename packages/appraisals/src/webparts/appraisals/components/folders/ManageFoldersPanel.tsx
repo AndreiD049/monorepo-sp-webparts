@@ -1,19 +1,15 @@
 import {
-    IPersonaProps,
     Panel,
     PanelType,
-    Pivot,
-    PivotItem,
+    PrimaryButton,
     SearchBox,
 } from '@fluentui/react';
 import * as React from 'react';
 import UserContext from '../../utils/UserContext';
-import Folder, { siteUserInfoToPersona } from './Folder';
+import Folder from './Folder';
 import IUserFolder from './IFolder';
 import styles from './Folders.module.scss';
-import UserService from '../../dal/Users';
-import { ISiteUserInfo } from 'sp-preset';
-import MissingFolder from './MissingFolder';
+import CreateUserDialog from './CreateUserDialog';
 
 export interface ManageFoldersPanelProps {
     isOpen: boolean;
@@ -21,20 +17,10 @@ export interface ManageFoldersPanelProps {
 }
 
 const ManageFoldersPanel: React.FC<ManageFoldersPanelProps> = (props) => {
-    const { canManageFolders, FolderService } =
-        React.useContext(UserContext);
+    const { canManageFolders, FolderService } = React.useContext(UserContext);
     const [folders, setFolders] = React.useState<IUserFolder[]>([]);
-    const [users, setUsers] = React.useState<ISiteUserInfo[]>([]);
     const [searchValue, setSearchValue] = React.useState('');
-
-    const personas = React.useMemo<IPersonaProps[]>(() => {
-        return users.map((user) => siteUserInfoToPersona(user));
-    }, [users]);
-
-    const missingFolders = React.useMemo<ISiteUserInfo[]>(() => {
-        const folderSet = new Set(folders.map((f) => f.Title));
-        return users.filter((u) => !folderSet.has(u.Title));
-    }, [folders, users]);
+    const [createUserOpen, setCreateUserOpen] = React.useState(false);
 
     /**
      * Folders filtered by user
@@ -61,9 +47,6 @@ const ManageFoldersPanel: React.FC<ManageFoldersPanelProps> = (props) => {
             if (props.isOpen) {
                 const folders = await FolderService.getUserFolders();
                 setFolders(await FolderService.populateUserInfo(folders));
-                const userService = new UserService();
-                const users = await userService.getSiteUsers();
-                setUsers(users.filter((user) => user.Email !== ''));
             }
         }
         run();
@@ -86,17 +69,17 @@ const ManageFoldersPanel: React.FC<ManageFoldersPanelProps> = (props) => {
     };
 
     return (
-        <Panel
-            isLightDismiss
-            isOpen={props.isOpen}
-            type={PanelType.medium}
-            onDismiss={() => props.setOpen(false)}
-            headerText="Manage Folders"
-        >
-            {canManageFolders && (
-                <Pivot>
-                    <PivotItem headerText="Folders permissions">
-                        <div className={styles.folders}>
+        <>
+            <Panel
+                isLightDismiss
+                isOpen={props.isOpen}
+                type={PanelType.medium}
+                onDismiss={() => props.setOpen(false)}
+                headerText="Manage Folders"
+            >
+                {canManageFolders && (
+                    <div className={styles.folders}>
+                        <div className={styles.toolbar}>
                             <SearchBox
                                 className={styles.search}
                                 placeholder="Search..."
@@ -106,32 +89,32 @@ const ManageFoldersPanel: React.FC<ManageFoldersPanelProps> = (props) => {
                                     setSearchValue(val)
                                 }
                             />
-                            {filteredFolders.map((folder) => (
-                                <Folder
-                                    key={folder.Id}
-                                    folder={folder}
-                                    users={personas}
-                                    service={FolderService}
-                                    handleFolderUpdate={handleFolderUpdate}
-                                />
-                            ))}
+                            <PrimaryButton
+                                text="Create new user"
+                                iconProps={{ iconName: 'AddFriend' }}
+                                onClick={() => setCreateUserOpen(true)}
+                            />
                         </div>
-                    </PivotItem>
-                    <PivotItem headerText="Missing folders">
-                        <div className={styles.folders}>
-                            {missingFolders.map((missing) => (
-                                <MissingFolder
-                                    key={missing.Id}
-                                    user={missing}
-                                    service={FolderService}
-                                    handleFolderCreated={handleFolderCreated}
-                                />
-                            ))}
-                        </div>
-                    </PivotItem>
-                </Pivot>
+                        {filteredFolders.map((folder) => (
+                            <Folder
+                                key={folder.Id}
+                                folder={folder}
+                                service={FolderService}
+                                handleFolderUpdate={handleFolderUpdate}
+                            />
+                        ))}
+                    </div>
+                )}
+            </Panel>
+            {canManageFolders && (
+                <CreateUserDialog
+                    isOpen={createUserOpen}
+                    onDismiss={() => setCreateUserOpen(false)}
+                    folderService={FolderService}
+                    onCreated={handleFolderCreated}
+                />
             )}
-        </Panel>
+        </>
     );
 };
 
