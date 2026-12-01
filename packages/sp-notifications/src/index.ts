@@ -1,11 +1,13 @@
 import * as React from 'react';
-import * as ReactDOM from 'react-dom';
+import { createRoot, Root } from 'react-dom/client';
 import { CONTAINER_ID, EVENT_NAME } from './constants';
 import SPNotificationContainer from './SPNotificationContainer';
 import styles from './Notification.module.scss';
 import { INotificationOptions } from './INotificationOptions';
 import { MessageBarType } from '@fluentui/react';
 
+
+let notificationRoot: Root | undefined;
 
 export function initNotifications() {
     let messageContainer = document.getElementById(CONTAINER_ID);
@@ -16,7 +18,10 @@ export function initNotifications() {
         document.body.appendChild(messageContainer);
     }
     const element = React.createElement(SPNotificationContainer);
-    ReactDOM.render(element, messageContainer);
+    if (!notificationRoot) {
+        notificationRoot = createRoot(messageContainer);
+    }
+    notificationRoot.render(element);
 }
 
 export function SPnotify(options: INotificationOptions) {

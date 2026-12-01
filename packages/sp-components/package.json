@@ -11,28 +11,28 @@
     "dev": "rollup -c --watch"
   },
   "devDependencies": {
-    "@rollup/plugin-node-resolve": "^15.0.0",
-    "node-sass": "^8.0.0",
     "@fluentui/react": "8.106.4",
+    "@rollup/plugin-node-resolve": "^15.0.0",
+    "@types/react": "^18.2.79",
     "postcss": "^8.4.18",
-    "react": "^17.0.1",
-    "react-dom": "^17.0.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
     "rollup": "^3.2.2",
     "rollup-plugin-cleaner": "^1.0.0",
     "rollup-plugin-peer-deps-external": "^2.2.4",
     "rollup-plugin-postcss": "^4.0.2",
     "rollup-plugin-typescript2": "^0.34.1",
+    "sass": "1.89.2",
     "sp-preset": "file:../sp-preset/",
     "sp-react-notifications": "file:../sp-notifications/",
-    "typescript": "^4.8.4",
-    "@types/react": "^17.0.1"
+    "typescript": "^4.8.4"
   },
   "peerDependencies": {
     "@fluentui/react": "8.106.4",
-    "react": "^17.0.1",
-    "react-dom": "^17.0.1",
-    "sp-react-notifications": "file:../sp-notifications/",
-    "@microsoft/sp-component-base": "^1.18.2"
+    "@microsoft/sp-component-base": "^1.18.2",
+    "react": "^17.0.1 || ^18.0.0",
+    "react-dom": "^17.0.1 || ^18.0.0",
+    "sp-react-notifications": "file:../sp-notifications/"
   },
   "dependencies": {
     "@service/sp-cip": "file:../service-sp-cip/",
