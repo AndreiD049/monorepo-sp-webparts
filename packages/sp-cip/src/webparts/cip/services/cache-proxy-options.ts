@@ -21,6 +21,10 @@ export const userServiceProxyOptions: (remote: string) => ICacheProxyOptions<Use
             isCached: true,
             expiresIn: HOUR,
         },
+        getPersonaPropsForTeam: {
+            isCached: true,
+            expiresIn: HOUR,
+        },
         getTeams: {
             isCached: true,
             expiresIn: HOUR,

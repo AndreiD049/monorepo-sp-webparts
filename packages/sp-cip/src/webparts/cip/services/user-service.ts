@@ -18,7 +18,7 @@ export class UserService {
     async getAll(): Promise<ISiteUserInfo[]> {
         return this.sp.web.siteUsers();
     }
-    
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     async getCustomListUsers(): Promise<any[]> {
         return this.usersList.items
@@ -37,6 +37,27 @@ export class UserService {
     async getTeams(): Promise<string[]> {
         const teamsField = await this.usersList.fields.getByTitle(this.teamsField)();
         return teamsField.Choices;
+    }
+
+    async getPersonaPropsForTeam(team: string): Promise<IPersonaProps[]> {
+        const escapedTeam = team.replace(/'/g, "''");
+        const users = await this.usersList.items
+            .filter(`${this.teamsField} eq '${escapedTeam}'`)
+            .select(
+                'Id',
+                this.teamsField,
+                'User/Id',
+                'User/Title',
+                'User/EMail'
+            )
+            .expand('User')();
+        return users.map((user) => ({
+            id: user.User.Id?.toString(),
+            text: user.User.Title,
+            secondaryText: user.User.EMail,
+            size: PersonaSize.size24,
+            imageUrl: `/_layouts/15/userphoto.aspx?AccountName=${user.User.EMail}&Size=M`,
+        }));
     }
 
     async getPersonaProps(
