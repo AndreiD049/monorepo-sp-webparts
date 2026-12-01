@@ -1,4 +1,4 @@
-import { Callout, DirectionalHint } from "@fluentui/react";
+import { Callout, DirectionalHint, ICalloutProps } from "@fluentui/react";
 import * as React from "react";
 import { calloutVisibilityHandler, ICalloutEventProps } from "../utils/dom-events";
 
@@ -6,7 +6,7 @@ import { calloutVisibilityHandler, ICalloutEventProps } from "../utils/dom-event
 export const useCallout = (): { CalloutComponent: JSX.Element } => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const defaultProps: ICalloutEventProps<any> = React.useMemo(() => ({
-        target: null,
+        target: null as ICalloutProps['target'],
         visible: false,
         directionalHint: DirectionalHint.bottomCenter,
         RenderComponent: () => null,

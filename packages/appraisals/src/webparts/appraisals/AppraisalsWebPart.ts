@@ -1,5 +1,5 @@
 import * as React from 'react';
-import * as ReactDom from 'react-dom';
+import { createRoot, Root as ReactDomRoot } from 'react-dom/client';
 import { Version } from '@microsoft/sp-core-library';
 import {
     IPropertyPaneConfiguration,
@@ -7,6 +7,7 @@ import {
     PropertyPaneTextField,
 } from '@microsoft/sp-property-pane';
 import { BaseClientSideWebPart } from '@microsoft/sp-webpart-base';
+import { SPHttpClient } from '@microsoft/sp-http';
 import SPBuilder, { InjectHeaders } from 'sp-preset';
 
 import * as strings from 'AppraisalsWebPartStrings';
@@ -21,12 +22,16 @@ export interface IAppraisalsWebPartProps {
     showOnlyLastPeriod: boolean;
     defaultFolderRole: string;
     defaultSupportEmails: string;
+    defaultGroup: string;
 	rootSiteUrl: string;
 }
 
 export default class AppraisalsWebPart extends BaseClientSideWebPart<IAppraisalsWebPartProps> {
 	static RootUrl: string;
     static SPBuilder: SPBuilder;
+    static SPHttpClient: SPHttpClient;
+    private reactRoot: ReactDomRoot | undefined;
+
     public render(): void {
         const element: React.ReactElement<IRootProps> = React.createElement(
             Root,
@@ -35,13 +40,17 @@ export default class AppraisalsWebPart extends BaseClientSideWebPart<IAppraisals
             }
         );
 
-        ReactDom.render(element, this.domElement);
+        if (!this.reactRoot) {
+            this.reactRoot = createRoot(this.domElement);
+        }
+        this.reactRoot.render(element);
     }
 
     protected async onInit(): Promise<void> {
         await super.onInit();
 
 		AppraisalsWebPart.RootUrl = this.properties.rootSiteUrl;
+        AppraisalsWebPart.SPHttpClient = this.context.spHttpClient;
 
         AppraisalsWebPart.SPBuilder = new SPBuilder(this.context)
             .withRPM()
@@ -55,7 +64,10 @@ export default class AppraisalsWebPart extends BaseClientSideWebPart<IAppraisals
     }
 
     protected onDispose(): void {
-        ReactDom.unmountComponentAtNode(this.domElement);
+        if (this.reactRoot) {
+            this.reactRoot.unmount();
+            this.reactRoot = undefined;
+        }
     }
 
     protected get dataVersion(): Version {
@@ -115,6 +127,11 @@ export default class AppraisalsWebPart extends BaseClientSideWebPart<IAppraisals
                                     label: strings.SupportEmailsLabel,
                                     description:
                                         strings.SupportEmailsDescription,
+                                }),
+                                PropertyPaneTextField('defaultGroup', {
+                                    label: strings.DefaultGroupLabel,
+                                    description:
+                                        strings.DefaultGroupDescription,
                                 }),
                             ],
                         },

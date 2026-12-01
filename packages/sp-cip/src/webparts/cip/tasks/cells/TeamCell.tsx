@@ -43,7 +43,7 @@ export const TeamCell: React.FC<ITeamCellProps> = (props) => {
     const teamRef = React.useRef(null);
 
     const handleClick = React.useCallback(
-        (evt) => {
+        () => {
             calloutVisibility({
                 target: teamRef,
                 visible: true,

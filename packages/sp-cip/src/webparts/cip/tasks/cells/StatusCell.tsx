@@ -85,7 +85,7 @@ export const StatusCellCallout: React.FC<IStatusCellProps> = ({ node }) => {
 export const StatusCell: React.FC<IStatusCellProps> = (props) => {
     const { isTaskFinished } = React.useContext(TaskNodeContext);
     const handleClick = React.useCallback(
-        (evt) => {
+        (evt: React.MouseEvent<HTMLElement>) => {
             calloutVisibility({
                 target: evt.nativeEvent,
                 visible: true,

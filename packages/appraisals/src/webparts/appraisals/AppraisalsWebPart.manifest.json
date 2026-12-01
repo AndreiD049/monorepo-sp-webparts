@@ -30,7 +30,8 @@
             },
             "officeFabricIconFontName": "Page",
             "properties": {
-                "defaultFolderRole": "API"
+                "defaultFolderRole": "API",
+                "defaultGroup": ""
             }
         }
     ]

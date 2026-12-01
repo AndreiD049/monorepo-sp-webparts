@@ -27,7 +27,7 @@ const ActionsCell: React.FC<{ node: TaskNode }> = ({ node }) => {
     const parent = node.getParent();
 
     const handleCreateSubtask = React.useCallback(
-        (id) => () => {
+        (id: number) => () => {
             navigate(`new/${id}`);
         },
         []

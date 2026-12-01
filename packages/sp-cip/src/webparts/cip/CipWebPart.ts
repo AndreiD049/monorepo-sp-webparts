@@ -1,5 +1,5 @@
 import * as React from 'react';
-import * as ReactDom from 'react-dom';
+import { createRoot, Root } from 'react-dom/client';
 import { Version } from '@microsoft/sp-core-library';
 import {
     IPropertyPaneConfiguration,
@@ -59,6 +59,7 @@ export default class CipWebPart extends BaseClientSideWebPart<ICipWebPartProps> 
     public static baseUrl: string;
     private theme: IReadonlyTheme;
     private codeEditor: IPropertyPaneField<IPropertyFieldCodeEditorPropsInternal>;
+    private reactRoot: Root | undefined;
 
     protected async onInit(): Promise<void> {
         initializeFileTypeIcons();
@@ -105,7 +106,10 @@ export default class CipWebPart extends BaseClientSideWebPart<ICipWebPartProps> 
             theme: this.theme,
         });
 
-        ReactDom.render(element, this.domElement);
+        if (!this.reactRoot) {
+            this.reactRoot = createRoot(this.domElement);
+        }
+        this.reactRoot.render(element);
     }
 
     protected onThemeChanged(currentTheme: IReadonlyTheme | undefined): void {
@@ -128,7 +132,8 @@ export default class CipWebPart extends BaseClientSideWebPart<ICipWebPartProps> 
     }
 
     protected onDispose(): void {
-        ReactDom.unmountComponentAtNode(this.domElement);
+        this.reactRoot?.unmount();
+        this.reactRoot = undefined;
     }
 
     protected get dataVersion(): Version {

@@ -34,3 +34,8 @@ obj
 *.scss.d.ts
 
 fast-serve
+
+lib-dts
+lib-commonjs
+lib-esm
+jest-output

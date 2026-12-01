@@ -78,7 +78,7 @@ const ItemContainer: FC<IItemContainerProps> = (props) => {
         );
     };
 
-    const handleMove = React.useCallback(
+    const handleMove: (i: IItem) => Promise<null | void> = React.useCallback(
         async (i: IItem) => {
             /* If there is no periodId, do nothing */
             if (!props.period.ID) return null;

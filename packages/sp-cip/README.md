@@ -8,7 +8,7 @@ Short summary on functionality and used technologies.
 
 ## Used SharePoint Framework Version
 
-![version](https://img.shields.io/badge/version-1.13-green.svg)
+![version](https://img.shields.io/badge/SPFx-1.24.2-green.svg)
 
 ## Applies to
 
@@ -43,10 +43,10 @@ Version|Date|Comments
 ## Minimal Path to Awesome
 
 - Clone this repository
-- Ensure that you are at the solution folder
+- Ensure that you are at the solution folder and use Node.js 22.14.x, 24.x, or 26.x
 - in the command-line run:
-  - **npm install**
-  - **gulp serve**
+  - **npm install** (if npm reports peer-dependency conflicts from existing React 17 peer ranges, use `npm install --legacy-peer-deps`)
+  - **npm start** (starts the Heft development server; use the configured SharePoint debug URL)
 
 > Include any additional steps as needed.
 

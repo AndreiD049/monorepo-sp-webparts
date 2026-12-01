@@ -9,6 +9,8 @@ declare interface IAppraisalsWebPartStrings {
     FolderManagementGroupName: string;
     SupportEmailsLabel: string;
     SupportEmailsDescription: string;
+    DefaultGroupLabel: string;
+    DefaultGroupDescription: string;
     CreateFolderMailSubject: string;
     CreateFolderMailBody: string;
 }
