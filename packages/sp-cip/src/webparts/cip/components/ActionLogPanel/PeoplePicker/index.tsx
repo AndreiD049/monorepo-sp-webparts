@@ -1,6 +1,12 @@
-import { CompactPeoplePicker, IPersonaProps, Label, Stack } from '@fluentui/react';
+import {
+    CompactPeoplePicker,
+    IPersonaProps,
+    Label,
+    Stack,
+} from '@fluentui/react';
 import * as React from 'react';
 import MainService from '../../../services/main-service';
+import styles from './PeoplePicker.module.scss';
 
 export interface IPeoplePickerProps {
     selectedUsers: IPersonaProps[];
@@ -27,11 +33,16 @@ export const PeoplePicker: React.FC<IPeoplePickerProps> = (props) => {
     }, []);
 
     return (
-        <Stack>
+        <Stack className={styles.peoplePicker}>
             <Label htmlFor="ActionLogUsersPicker">Users</Label>
             <CompactPeoplePicker
+                className={styles.picker}
                 itemLimit={10}
-                inputProps={{ id: 'ActionLogUsersPicker', placeholder: props.selectedUsers.length === 0 ? 'Everyone' : '' }}
+                inputProps={{
+                    id: 'ActionLogUsersPicker',
+                    placeholder:
+                        props.selectedUsers.length === 0 ? 'Everyone' : '',
+                }}
                 onResolveSuggestions={(filter: string) =>
                     nonSelectedUsers.filter((u) =>
                         u.text.toLowerCase().includes(filter.toLowerCase())

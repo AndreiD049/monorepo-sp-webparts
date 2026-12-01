@@ -8,22 +8,26 @@ import {
     DetailsListLayoutMode,
     IColumn,
     IGroup,
+    Icon,
     SelectionMode,
 } from '@fluentui/react';
 import * as React from 'react';
-import { showDialog } from 'sp-components';
+import { getTimeLogTokens, showDialog } from 'sp-components';
 import { ActionDropdownOption } from '..';
 import { actionLogTaskServiceProxyOptions } from '../../../services/cache-proxy-options';
 import MainService from '../../../services/main-service';
 import { DIALOG_ID_ACTIONLOG_PANEL } from '../../../utils/constants';
 import { TimeLog } from '../../TimeLog';
 import { useColumns } from './useColumns';
+import { formatHours } from '../../../utils/hours-duration';
+import styles from './ActionLogTable.module.scss';
 
 export interface IActionLogTableProps {
     dateFrom: Date;
     dateTo: Date;
     action: ActionDropdownOption;
     selectedUsersIds: string[];
+    isUserFilterActive: boolean;
 }
 
 const actionLogService = (): TaskService =>
@@ -52,7 +56,7 @@ export const ActionLogTable: React.FC<IActionLogTableProps> = (props) => {
             setActions(actions);
         }
         run().catch((err) => console.error(err));
-    }, [props.dateFrom]);
+    }, [props.dateFrom, props.dateTo]);
 
     // Apply filters and sorting if necessary
     React.useEffect(() => {
@@ -60,9 +64,9 @@ export const ActionLogTable: React.FC<IActionLogTableProps> = (props) => {
         if (props.action !== 'All') {
             result = result.filter((a) => a.ActivityType === props.action);
         }
-        if (props.selectedUsersIds?.length > 0) {
+        if (props.isUserFilterActive) {
             const set = new Set(props.selectedUsersIds);
-            result = result.filter((a) => set.has(a.User.Id?.toString()));
+            result = result.filter((a) => set.has(a.User?.Id?.toString()));
         }
         result.sort((a, b) => (a.Date < b.Date ? 1 : -1));
         setFilteredActions(result);
@@ -87,6 +91,64 @@ export const ActionLogTable: React.FC<IActionLogTableProps> = (props) => {
             setTasks(resolvedTasks);
         }
         run().catch((err) => console.error(err));
+    }, [filteredActions]);
+
+    // Summarize the filtered actions displayed in the table
+    const statistics = React.useMemo(() => {
+        const createdTaskIds = new Set<number>();
+        const finishedTaskIds = new Set<number>();
+        let comments = 0;
+        let timeLogs = 0;
+        let totalTime = 0;
+
+        for (const action of filteredActions) {
+            if (action.ActivityType === 'Created' && action.ItemId !== null) {
+                createdTaskIds.add(action.ItemId);
+            } else if (
+                action.ActivityType === 'Finished' &&
+                action.ItemId !== null
+            ) {
+                finishedTaskIds.add(action.ItemId);
+            } else if (action.ActivityType === 'Comment') {
+                comments++;
+            } else if (action.ActivityType === 'Time log') {
+                timeLogs++;
+                totalTime += getTimeLogTokens(action.Comment ?? '').time;
+            }
+        }
+
+        return [
+            {
+                key: 'created',
+                label: 'Tasks created',
+                value: createdTaskIds.size,
+                icon: 'BuildDefinition',
+            },
+            {
+                key: 'finished',
+                label: 'Tasks finished',
+                value: finishedTaskIds.size,
+                icon: 'IconSetsFlag',
+            },
+            {
+                key: 'comments',
+                label: 'Comments',
+                value: comments,
+                icon: 'Comment',
+            },
+            {
+                key: 'timeLogs',
+                label: 'Time logs',
+                value: timeLogs,
+                icon: 'Stopwatch',
+            },
+            {
+                key: 'totalTime',
+                label: 'Time logged (h:mm)',
+                value: formatHours(totalTime),
+                icon: 'Clock',
+            },
+        ];
     }, [filteredActions]);
 
     // Group actions by date
@@ -141,12 +203,37 @@ export const ActionLogTable: React.FC<IActionLogTableProps> = (props) => {
     const columns: IColumn[] = useColumns(tasks, handleEditTimeLog);
 
     return (
-        <DetailsList
-            items={filteredActions}
-            groups={groups}
-            columns={columns}
-            layoutMode={DetailsListLayoutMode.fixedColumns}
-            selectionMode={SelectionMode.none}
-        />
+        <>
+            <div
+                className={styles.statistics}
+                role="group"
+                aria-label="Action log statistics"
+            >
+                {statistics.map((statistic) => (
+                    <div className={styles.statistic} key={statistic.key}>
+                        <Icon
+                            className={styles.statisticIcon}
+                            iconName={statistic.icon}
+                            aria-hidden
+                        />
+                        <div className={styles.statisticText}>
+                            <span className={styles.statisticValue}>
+                                {statistic.value}
+                            </span>
+                            <span className={styles.statisticLabel}>
+                                {statistic.label}
+                            </span>
+                        </div>
+                    </div>
+                ))}
+            </div>
+            <DetailsList
+                items={filteredActions}
+                groups={groups}
+                columns={columns}
+                layoutMode={DetailsListLayoutMode.fixedColumns}
+                selectionMode={SelectionMode.none}
+            />
+        </>
     );
 };

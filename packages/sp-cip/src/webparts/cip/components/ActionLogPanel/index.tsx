@@ -4,17 +4,23 @@ import {
     DatePicker,
     DateRangeType,
     DayOfWeek,
+    Dropdown,
     Panel,
     PanelType,
 } from '@fluentui/react';
 import * as React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { DAY, DIALOG_ID_ACTIONLOG_PANEL, SELECTED_USERS_KEY } from '../../utils/constants';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+    DIALOG_ID_ACTIONLOG_PANEL,
+    SELECTED_USERS_KEY,
+} from '../../utils/constants';
 import { defaultCalendarStrings } from '../utils/defaultCalendarStrings';
 import { ActionDropdown } from './ActionDropdown';
 import { ActionLogTable } from './ActionLogTable';
 import useWebStorage from 'use-web-storage-api';
 import { PeoplePicker } from './PeoplePicker';
+import { GlobalContext } from '../../utils/GlobalContext';
+import MainService from '../../services/main-service';
 import styles from './ActionLogPanel.module.scss';
 import { Dialog } from 'sp-components';
 
@@ -23,24 +29,106 @@ export interface IActionLogPanelProps {
 }
 
 export type ActionDropdownOption = ActionType | 'All';
+type ActionLogPeriodType = 'Weekly' | 'Monthly';
+
+const parseDateParam = (value: string | null): Date | undefined => {
+    if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+    const [year, month, day] = value.split('-').map(Number);
+    const date = new Date(year, month - 1, day);
+    return date.getFullYear() === year &&
+        date.getMonth() === month - 1 &&
+        date.getDate() === day
+        ? date
+        : undefined;
+};
+
+const formatDateParam = (date: Date): string =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(
+        2,
+        '0'
+    )}-${String(date.getDate()).padStart(2, '0')}`;
 
 export const ActionLogPanel: React.FC<IActionLogPanelProps> = () => {
-    const [monday, sunday] = React.useMemo(() => {
-        const today = new Date();
-        const day = today.getDay() === 0 ? 7 : today.getDay();
-        const mon = new Date(today.getTime() - (day - 1) * DAY);
-        const sun = new Date(today.getTime() + (7 - day) * DAY);
-        return [mon, sun];
-    }, []);
-    const [dateFrom, setDateFrom] = React.useState(monday);
-    const [dateTo, setDateTo] = React.useState(sunday);
+    const { teams } = React.useContext(GlobalContext);
+    const userService = React.useMemo(() => MainService.getUserService(), []);
+    const [selectedTeam, setSelectedTeam] = React.useState('All');
+    const teamSelectionRequest = React.useRef(0);
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [today] = React.useState(() => new Date());
+    const dateParam = searchParams.get('date');
+    const selectedDate = React.useMemo(
+        () => parseDateParam(dateParam) ?? today,
+        [dateParam, today]
+    );
+    const periodType: ActionLogPeriodType =
+        searchParams.get('type') === 'Monthly' ? 'Monthly' : 'Weekly';
+    const { dateFrom, dateTo } = React.useMemo(() => {
+        if (periodType === 'Monthly') {
+            return {
+                dateFrom: new Date(
+                    selectedDate.getFullYear(),
+                    selectedDate.getMonth(),
+                    1
+                ),
+                dateTo: new Date(
+                    selectedDate.getFullYear(),
+                    selectedDate.getMonth() + 1,
+                    0
+                ),
+            };
+        }
+
+        const dateFrom = new Date(
+            selectedDate.getFullYear(),
+            selectedDate.getMonth(),
+            selectedDate.getDate()
+        );
+        const daysSinceMonday = (dateFrom.getDay() + 6) % 7;
+        dateFrom.setDate(dateFrom.getDate() - daysSinceMonday);
+        const dateTo = new Date(dateFrom);
+        dateTo.setDate(dateTo.getDate() + 6);
+        return { dateFrom, dateTo };
+    }, [periodType, selectedDate]);
     const [action, setAction] = React.useState<ActionDropdownOption>('All');
     const [selectedUsers, setSelectedUsers] = useWebStorage([], {
         key: location.origin + SELECTED_USERS_KEY,
     });
+    const handleTeamChange = (team: string): void => {
+        const requestId = ++teamSelectionRequest.current;
+        setSelectedTeam(team);
+        if (team === 'All') {
+            setSelectedUsers([]);
+            return;
+        }
+        userService
+            .getPersonaPropsForTeam(team)
+            .then((members) => {
+                if (teamSelectionRequest.current === requestId) {
+                    setSelectedUsers(members);
+                }
+            })
+            .catch((err) => console.error(err));
+    };
+    const handleUsersSelected = (users: typeof selectedUsers): void => {
+        teamSelectionRequest.current++;
+        setSelectedTeam('All');
+        setSelectedUsers(users);
+    };
 
     const navigate = useNavigate();
     const handleDismissPanel = React.useCallback(() => navigate('/'), []);
+    const handlePeriodTypeChange = (type: ActionLogPeriodType): void => {
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.set('type', type);
+        nextParams.set('date', formatDateParam(selectedDate));
+        setSearchParams(nextParams, { replace: true });
+    };
+    const handleDateChange = (date: Date): void => {
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.set('type', periodType);
+        nextParams.set('date', formatDateParam(date));
+        setSearchParams(nextParams, { replace: true });
+    };
 
     return (
         <Panel
@@ -51,33 +139,68 @@ export const ActionLogPanel: React.FC<IActionLogPanelProps> = () => {
             headerText="Action log"
         >
             <div className={styles.header}>
+                <Dropdown
+                    className={styles.headerDropdown}
+                    label="Team"
+                    selectedKey={selectedTeam}
+                    onChange={(_ev, option) => {
+                        if (option) handleTeamChange(String(option.key));
+                    }}
+                    options={[
+                        { key: 'All', text: 'All' },
+                        ...teams.map((team) => ({ key: team, text: team })),
+                    ]}
+                />
                 <PeoplePicker
                     selectedUsers={selectedUsers}
-                    onUsersSelected={(users) => setSelectedUsers(users)}
+                    onUsersSelected={handleUsersSelected}
                 />
                 <ActionDropdown
                     selectedAction={action}
                     onActionChange={(action) => setAction(action)}
                 />
+                <Dropdown
+                    className={styles.headerDropdown}
+                    label="Type"
+                    selectedKey={periodType}
+                    onChange={(_ev, option) => {
+                        if (option)
+                            handlePeriodTypeChange(
+                                option.key as ActionLogPeriodType
+                            );
+                    }}
+                    options={[
+                        { key: 'Weekly', text: 'Weekly' },
+                        { key: 'Monthly', text: 'Monthly' },
+                    ]}
+                />
                 <DatePicker
-                    label="Week"
+                    label={periodType === 'Weekly' ? 'Week' : 'Month'}
                     allowTextInput
                     textField={{
                         value:
-                            dateFrom &&
-                            dateTo &&
-                            `${dateFrom.toLocaleDateString()} - ${dateTo.toLocaleDateString()}`,
+                            periodType === 'Monthly'
+                                ? selectedDate.toLocaleDateString(undefined, {
+                                      month: 'long',
+                                      year: 'numeric',
+                                  })
+                                : `${dateFrom.toLocaleDateString()} - ${dateTo.toLocaleDateString()}`,
                     }}
-                    calendarAs={() => (
+                    calendarAs={(calendarProps) => (
                         <Calendar
-                            dateRangeType={DateRangeType.Week}
-                            value={dateFrom}
-                            onSelectDate={(_dt, dates) => {
-                                setDateFrom(dates[0]);
-                                setDateTo(dates[dates.length - 1]);
+                            {...calendarProps}
+                            dateRangeType={
+                                periodType === 'Weekly'
+                                    ? DateRangeType.Week
+                                    : DateRangeType.Month
+                            }
+                            value={selectedDate}
+                            onSelectDate={(date) => {
+                                handleDateChange(date);
+                                calendarProps.onSelectDate?.(date);
                             }}
                             firstDayOfWeek={DayOfWeek.Monday}
-                            showWeekNumbers
+                            showWeekNumbers={periodType === 'Weekly'}
                             strings={defaultCalendarStrings}
                         />
                     )}
@@ -86,6 +209,9 @@ export const ActionLogPanel: React.FC<IActionLogPanelProps> = () => {
             <div className={styles.body}>
                 <ActionLogTable
                     selectedUsersIds={selectedUsers.map((u) => u.id)}
+                    isUserFilterActive={
+                        selectedTeam !== 'All' || selectedUsers.length > 0
+                    }
                     dateFrom={dateFrom}
                     dateTo={dateTo}
                     action={action}

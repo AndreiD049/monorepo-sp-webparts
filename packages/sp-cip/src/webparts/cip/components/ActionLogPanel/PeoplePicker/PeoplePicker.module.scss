@@ -1,5 +1,23 @@
 @import '~@fluentui/react/dist/sass/_References.scss';
 
-.container {
-    min-width: 1px;
+.peoplePicker {
+    flex: 0 1 240px;
+    width: 240px;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.picker {
+    width: 100%;
+    min-width: 0;
+
+    :global(.ms-BasePicker-text) {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    :global(.ms-BasePicker-itemsWrapper) {
+        max-width: 100%;
+    }
 }

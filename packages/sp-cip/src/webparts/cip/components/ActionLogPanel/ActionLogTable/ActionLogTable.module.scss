@@ -8,3 +8,44 @@
     text-align: center;
     font-size: 1.4em;
 }
+
+.statistics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 0.5em;
+    margin-top: 0.75em;
+    margin-bottom: 0.75em;
+    padding: 0.5em;
+    background-color: $ms-color-neutralLighter;
+    border-radius: 2px;
+}
+
+.statistic {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    min-width: 0;
+    padding: 0.25em 0.5em;
+}
+
+.statisticIcon {
+    flex: 0 0 auto;
+    color: $ms-color-neutralSecondary;
+}
+
+.statisticText {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.statisticValue {
+    font-size: 1.1em;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.statisticLabel {
+    color: $ms-color-neutralSecondary;
+    font-size: 0.75em;
+}
