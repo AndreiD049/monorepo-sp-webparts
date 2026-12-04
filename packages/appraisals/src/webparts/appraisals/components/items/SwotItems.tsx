@@ -94,7 +94,7 @@ const SwotItems: FC<IObjectiveItemsProps> = (props) => {
                             5
                         )}
                         status="NA"
-                        title="Weakness"
+                        title="To improve"
                         itemType="Weakness"
                         period={props.period}
                         userId={props.user?.Id}
