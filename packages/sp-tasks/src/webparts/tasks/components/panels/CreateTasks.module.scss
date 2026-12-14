@@ -3,58 +3,111 @@
 .container {
     display: flex;
     flex-flow: column nowrap;
-    gap: 5px;
+    gap: 12px;
+    padding-top: 8px;
 }
 
-.taskWrapper {
-    box-shadow: $ms-depth-shadow-4;
+.card {
     border: 1px solid $ms-color-neutralLight;
+    border-radius: 4px;
+    box-shadow: $ms-depth-shadow-4;
+    background-color: "[theme: bodyBackground, default: #ffffff]";
 }
 
-.taskWrapperIncomplete {
-    background-color: rgba(218, 59, 1, .2);
-    &:hover {
-        background-color: rgba(218, 59, 1, .1);
+.cardInvalid {
+    border-color: "[theme: errorText, default: #a4262c]";
+    border-left-width: 4px;
+}
+
+.cardHeader {
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 8px 8px 4px;
+}
+
+.cardHeaderText {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.cardTitle {
+    margin: 0;
+    font-size: $ms-font-size-m-plus;
+    font-weight: $ms-font-weight-semibold;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cardSummary {
+    color: $ms-color-neutralSecondary;
+    font-size: $ms-font-size-s;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cardErrorBadge {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    color: "[theme: errorText, default: #a4262c]";
+    font-size: $ms-font-size-s;
+    margin-right: 4px;
+}
+
+.cardBody {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+    padding: 12px 16px 16px 16px;
+    border-top: 1px solid $ms-color-neutralLighter;
+}
+
+.fullWidth {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+    .cardBody {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
-.taskSteps {
+.dayButtons {
     display: flex;
     flex-flow: row wrap;
-    padding: 0 1.5em 1em 1.5em;
-    row-gap: 1em;
+    gap: 4px;
 }
 
-.taskWrapperStep {
-    display: flex;
-    flex-flow: row nowrap;
+.dayButton {
+    min-width: 52px;
+    padding: 0 8px;
 }
 
-.taskWrapperStepText {
-    margin-right: .5em;
-    margin-top: 4px;
+.fieldError {
+    margin: 0;
+    padding-top: 5px;
+    font-size: $ms-font-size-s;
+    color: "[theme: errorText, default: #a4262c]";
 }
 
-.taskWrapperStepInputBlock {
-    padding: 0 2px;
-}
-
-.taskWrapperStepTitleDescription {
-    display: flex;
-    flex-flow: column nowrap;
-    gap: 2px;
-    padding: 0 2px;
+.helpText {
+    padding-top: 4px;
+    font-size: $ms-font-size-s;
+    color: $ms-color-neutralSecondary;
 }
 
 .addNewButton {
     align-self: flex-start;
 }
 
-.tasksTopHeader {
+.footer {
     display: flex;
     flex-flow: row nowrap;
-    justify-content: space-between;
-    border-bottom: 1px solid $ms-color-neutralLight;
-    margin-bottom: .5em;
-    padding: 0 .5em;
+    align-items: center;
+    gap: 8px;
 }

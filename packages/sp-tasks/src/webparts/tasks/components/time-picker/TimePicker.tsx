@@ -8,6 +8,7 @@ interface ITimePickerProps {
     daysValue: number;
     onTimeChange: (time: string) => void;
     onDaysDelayChange: (days: number) => void;
+    disabled?: boolean;
 }
 
 const hours = [
@@ -82,6 +83,8 @@ export const TimePicker: React.FC<ITimePickerProps> = (props) => {
                                 width: '75px',
                             },
                         }}
+                        ariaLabel="Hour"
+                        disabled={props.disabled}
                         options={hourOptions}
                         dropdownWidth={20}
                         autoComplete="on"
@@ -101,6 +104,8 @@ export const TimePicker: React.FC<ITimePickerProps> = (props) => {
                                 width: '75px',
                             },
                         }}
+                        ariaLabel="Minutes"
+                        disabled={props.disabled}
                         options={minuteOptions}
                         dropdownWidth={20}
                         autoComplete="on"
@@ -115,15 +120,29 @@ export const TimePicker: React.FC<ITimePickerProps> = (props) => {
                     />
                 </div>
                 <div className={styles.timePickerDayContainer}>
-                    <ActionButton tabIndex={-1} onClick={handleDaysChange(-1)} styles={{ root: { height: 30 } }}>
-                        -1day
+                    <ActionButton
+                        disabled={props.disabled || props.daysValue <= 0}
+                        title="Due one day earlier"
+                        onClick={handleDaysChange(-1)}
+                        styles={{ root: { height: 30 } }}
+                    >
+                        -1 day
                     </ActionButton>
-                    <ActionButton tabIndex={-1} onClick={handleDaysChange(1)} styles={{ root: { height: 30 } }}>
-                        +1day
+                    <ActionButton
+                        disabled={props.disabled}
+                        title="Due one day later"
+                        onClick={handleDaysChange(1)}
+                        styles={{ root: { height: 30 } }}
+                    >
+                        +1 day
                     </ActionButton>
                 </div>
             </div>
-            {props.daysValue > 0 && <div className={styles.daysLabel}>+{props.daysValue}d</div>}
+            {props.daysValue > 0 && (
+                <div className={styles.daysLabel} aria-live="polite">
+                    {props.daysValue === 1 ? '1 day later' : `${props.daysValue} days later`}
+                </div>
+            )}
         </div>
     );
 };
