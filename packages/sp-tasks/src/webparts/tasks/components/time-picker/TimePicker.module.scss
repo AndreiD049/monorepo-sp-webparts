@@ -23,20 +23,15 @@
 .container {
     display: flex;
     flex-flow: row nowrap;
-    justify-content: center;
+    justify-content: flex-start;
     align-items: flex-start;
 }
 
 .daysLabel {
     margin-left: .5em;
-    margin-top: 4px;
-    padding: 2px;
-    border-radius: 50%;
-    width: 18px;
-    height: 18px;
-    text-align: center;
-    line-height: 18px;
-    font-size: .7em;
-    color: white;
-    background-color: "[theme: themePrimary, default: #a4262c]";
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: "[theme: themePrimary, default: #0078d4]";
 }

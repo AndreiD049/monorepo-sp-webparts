@@ -7,6 +7,7 @@ export interface IUserPickerProps {
     inputId?: string;
     selectedUserId: number;
     label?: string;
+    required?: boolean;
     onChange: (userId: number) => void;
 }
 
@@ -20,7 +21,11 @@ export const UserPicker: React.FC<IUserPickerProps> = (props) => {
 
     return (
         <>
-            {props.label && <Label htmlFor={props.inputId}>{props.label || 'Assigned to'}</Label>}
+            {props.label && (
+                <Label htmlFor={props.inputId} required={props.required}>
+                    {props.label}
+                </Label>
+            )}
             <CompactPeoplePicker
                 itemLimit={1}
                 inputProps={{ id: props.inputId }}

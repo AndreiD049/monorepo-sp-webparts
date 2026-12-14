@@ -36,7 +36,8 @@ const Header: FC<IHeaderProps> = (props) => {
                 onClick={() => {
                     createPanel('SP_TASKS', {
                         isOpen: true,
-                        isLightDismiss: true,
+                        // Clicking outside the panel should not throw away tasks being typed
+                        isLightDismiss: false,
                         headerText: 'Create tasks',
                         allowTouchBodyScroll: true,
                         type: PanelType.large,
